@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title id="page-title">NeKotasK🐈 v98.0 Online</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Kiwi+Maru:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary-color: #d81b60; --bg-overlay: rgba(255, 255, 255, 0.96); --text-main: #2c3e50; --log-bg: #1e293b; --ai-panel-bg: rgba(242, 246, 250, 0.95); }
+        body.cat-mode { --primary-color: #d81b60; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='22' style='font-size:22px;'>🐾</text></svg>") 5 5, auto; }
+        body.dog-mode { --primary-color: #fbc02d; --ai-panel-bg: rgba(254, 249, 195, 0.95); cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='22' style='font-size:22px;'>🍖</text></svg>") 5 5, auto; }
+        body.hyrax-mode { --primary-color: #5d4037; --ai-panel-bg: rgba(239, 235, 233, 0.95); cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='22' style='font-size:22px;'>🌿</text></svg>") 5 5, auto; }
+        body { font-family: 'Noto Sans JP', sans-serif; margin: 0; padding: 0; color: var(--text-main); overflow: hidden; height: 100vh; display: flex; transition: 0.5s; background: #f0f2f5; }
+        
+        #login-overlay { position: fixed; inset: 0; background: var(--primary-color); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; }
+        .login-card { background: white; padding: 30px; border-radius: 24px; color: #333; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); width: 280px; }
+        .login-card input { padding: 10px; border-radius: 10px; border: 1px solid #ddd; outline: none; }
+
+        .bg-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: -1; animation: breathe 20s infinite ease-in-out; transition: background 0.5s; }
+        @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        #main-layout { display: flex; width: 98vw; height: 96vh; gap: 15px; z-index: 1; margin: auto; }
+        #left-container { flex: 0.85; display: flex; flex-direction: column; gap: 10px; height: 100%; min-width: 300px; }
+        .site-header { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.8); padding: 8px 15px; border-radius: 15px; backdrop-filter: blur(5px); }
+        .switch-container { background: #eee; padding: 3px; border-radius: 20px; display: flex; gap: 3px; }
+        .switch-btn { border: none; padding: 4px 12px; border-radius: 15px; cursor: pointer; font-size: 10px; font-weight: bold; color: #777; background: transparent; transition: 0.3s; }
+        .switch-btn.active { background: var(--primary-color); color: white; }
+        
+        #ai-panel { flex: 0.35; background: var(--ai-panel-bg); border-radius: 24px; padding: 12px; display: flex; flex-direction: column; }
+        textarea#ai-input { flex: 1; border: 1px solid #ddd; border-radius: 10px; padding: 8px; font-size: 11px; resize: none; outline: none; }
+        #trivia-panel { position: relative; flex: 2.2; background: white; border-radius: 24px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+        #pet-photo-container { width: 100%; max-width: 220px; aspect-ratio: 1/1; margin: 0 auto; border-radius: 4px; overflow: hidden; border: 3px solid #f1f3f5; }
+        #pet-photo { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.5s; }
+        .trivia-center-area { flex: 0.6; display: flex; flex-direction: column; padding: 10px 0; }
+        #trivia-text { font-family: 'Kiwi Maru', serif; font-size: 11px; line-height: 1.5; background: #fff8f0; padding: 12px; border-radius: 15px; border: 2px solid #ffe0b2; position: relative; flex: 1; overflow-y: auto; }
+        .memo-expanded-area { flex: 0.8; display: flex; flex-direction: row; gap: 10px; padding-top: 10px; border-top: 1px solid #f1f3f5; }
+        #free-memo { flex: 2; border: 1px solid #f1f3f5; border-radius: 10px; padding: 10px; font-size: 11px; outline: none; background: #fafafa; }
+        .google-launcher { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-content: center; }
+        .google-icon-link img { width: 24px; height: 24px; }
+
+        #task-panel { flex: 1.5; background: var(--bg-overlay); border-radius: 24px; display: flex; flex-direction: column; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); height: 100%; }
+        #pet-walk-area { height: 35px; width: 100%; position: relative; border-bottom: 1px solid #eee; margin-bottom: 10px; }
+        #walking-pet { width: 30px; height: 30px; position: absolute; bottom: 3px; left: 50px; background-size: contain; background-repeat: no-repeat; transition: left 0.5s linear; cursor: pointer; }
+        
+        .mode-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+        .mode-tab-btn { flex: 1; padding: 6px; border: none; background: #eee; cursor: pointer; border-radius: 10px; font-weight: bold; font-size: 10px; color: #777; transition: 0.3s; }
+        .mode-tab-btn.active { background: var(--primary-color); color: white; }
+        
+        .view-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+        .view-content.active { display: flex; }
+        
+        .task-split-view { flex: 1.5; display: flex; gap: 10px; min-height: 0; margin-bottom: 10px; overflow: hidden; }
+        .task-column { flex: 1; display: flex; flex-direction: column; background: rgba(255,255,255,0.4); border-radius: 15px; padding: 10px; min-width: 0; }
+        .col-title { font-size: 0.8rem; font-weight: bold; color: var(--primary-color); border-bottom: 2px solid var(--primary-color); margin-bottom: 8px; padding-bottom: 3px; }
+        ul { padding: 0; margin: 0; list-style: none; overflow-y: auto; flex: 1; }
+        .todo-item { background: white; margin-bottom: 6px; padding: 8px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 11px; position: relative; }
+        .todo-item.active-now { background: #fff9c4; border-left: 5px solid #fbc02d; }
+        .task-input-edit { border: none; background: transparent; font-family: inherit; font-size: 11px; width: 100%; outline: none; }
+        .task-time-edit { border: none; background: transparent; font-size: 9px; font-weight: bold; color: #666; width: 35px; outline: none; cursor: pointer; }
+        
+        .report-area { flex: 0.8; padding: 10px; background: var(--log-bg); color: #f8fafc; border-radius: 20px; display: flex; flex-direction: column; min-height: 120px; }
+        .log-tab-container { display: flex; gap: 10px; margin-bottom: 5px; border-bottom: 1px solid #444; justify-content: space-between; align-items: center; }
+        .log-tab-group { display: flex; gap: 10px; }
+        .log-tab { font-size: 10px; color: #94a3b8; cursor: pointer; padding: 2px 5px; transition: 0.3s; }
+        .log-list { flex: 1; overflow-y: auto; font-family: monospace; font-size: 11px; }
+
+        #room-section { margin-top: 10px; background: white; border-radius: 15px; padding: 10px; border-top: 3px solid var(--primary-color); flex: 0.4; display: flex; flex-direction: column; min-height: 80px; }
+        #my-animal-room { display: flex; flex-wrap: wrap; gap: 5px; font-size: 20px; overflow-y: auto; }
+
+        .stamp-selector { 
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            background: white; border: 2px solid var(--primary-color); padding: 15px; border-radius: 24px; 
+            z-index: 10000; box-shadow: 0 10px 50px rgba(0,0,0,0.3); width: 240px; text-align: center; 
+        }
+        .stamp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stamp-btn { cursor: pointer; border: 2px solid transparent; background: #f8f9fa; font-size: 24px; border-radius: 10px; padding: 5px; transition: 0.2s; }
+        
+        .stamp-btn.selected { 
+            border-color: var(--primary-color); 
+            background: #fff0f5; 
+            transform: scale(1.3); 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); 
+            animation: bounce 0.5s infinite alternate;
+            z-index: 10;
+        }
+        @keyframes bounce { from { transform: scale(1.3) translateY(0); } to { transform: scale(1.3) translateY(-5px); } }
+
+        .comment-btn { font-size: 14px; cursor: pointer; border: none; background: none; transition: 0.2s; }
+
+        #calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); background: white; border: 1px solid #eee; width: 100%; height: 100%; }
+        .calendar-header { background: #f8fafc; text-align: center; padding: 5px; font-size: 10px; font-weight: bold; border-bottom: 1px solid #eee; }
+        .calendar-day { border-right: 1px solid #eee; border-bottom: 1px solid #eee; padding: 4px; min-height: 60px; font-size: 9px; overflow-y: auto; }
+        .calendar-day.today { background: #fff0f5; }
+        .cal-task-dot { font-size: 7px; background: var(--primary-color); color: white; padding: 1px 2px; border-radius: 3px; margin-top: 1px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sched-parent-item { background: #f1f3f5; padding: 10px; border-radius: 10px; margin-bottom: 5px; cursor: pointer; font-weight: bold; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+        
+        #notification-popup { 
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%); 
+            background: #2c3e50; color: white; padding: 10px 20px; border-radius: 50px; 
+            z-index: 30000; transition: 0.5s; font-size: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: flex; align-items: center; gap: 10px;
+        }
+        #notification-popup.show { top: 20px; }
+
+        .status-select { font-size: 9px; border-radius: 4px; padding: 1px; border: 1px solid #ccc; transition: 0.3s; }
+        .status-unstarted { background: #eee; color: #666; }
+        .status-ongoing { background: #fff9c4; color: #fbc02d; font-weight: bold; }
+        .status-completed { background: #c8e6c9; color: #2e7d32; font-weight: bold; }
+
+        .member-item { padding: 10px; background: white; margin-bottom: 5px; border-radius: 10px; cursor: pointer; font-size: 12px; transition: 0.2s; border-left: 5px solid transparent; display: flex; justify-content: space-between; align-items: center; }
+        .member-item.active { border-left-color: var(--primary-color); background: #f1f3f5; }
+        .monitor-card { background: white; border-radius: 15px; padding: 10px; margin-bottom: 10px; font-size: 11px; border: 1px solid #eee; }
+
+        #report-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 20000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: white; padding: 20px; border-radius: 20px; width: 100%; max-width: 400px; max-height: 80vh; overflow-y: auto; position: relative; }
+        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 20px; cursor: pointer; }
+
+        /* グループ作成モーダル用スタイル */
+        #group-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20000; align-items: center; justify-content: center; }
+        .group-box { background: white; padding: 20px; border-radius: 20px; width: 280px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+        .group-member-label { display: flex; align-items: center; gap: 8px; font-size: 12px; background: #f8f9fa; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body class="cat-mode">
+    <div id="login-overlay">
+        <h1 style="font-family: 'Kiwi Maru';">NeKotasK🐈</h1>
+        <div class="login-card">
+            <input type="text" id="user-id" placeholder="ユーザーIDを入力">
+            <input type="password" id="user-pw" placeholder="パスワード">
+            <button onclick="login()" style="background:var(--primary-color); color:white; border:none; padding:12px; border-radius:12px; cursor:pointer; font-weight:bold;">ログイン / 登録</button>
+        </div>
+    </div>
+
+    <div id="notification-popup"></div>
+
+    <div id="report-modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeReportModal()">×</span>
+            <h3 id="modal-title" style="margin-top:0; color:var(--primary-color); font-size:14px;"></h3>
+            <pre id="modal-body" style="font-size:11px; white-space: pre-wrap; font-family: monospace; background:#f8f9fa; padding:10px; border-radius:10px;"></pre>
+        </div>
+    </div>
+
+    <div id="group-modal">
+        <div class="group-box">
+            <h3 style="margin:0; font-size:14px; color:var(--primary-color);">チーム(グループ)作成</h3>
+            <input type="text" id="group-name-input" placeholder="チーム名を入力..." style="padding:8px; border:1px solid #ddd; border-radius:8px; outline:none; font-size:12px;">
+            <div style="font-size:11px; font-weight:bold; color:#666;">メンバーを選択:</div>
+            <div id="group-member-checkboxes" style="max-height:120px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <button onclick="closeGroupModal()" style="flex:1; background:#999; color:white; border:none; padding:8px; border-radius:8px; cursor:pointer; font-size:11px; font-weight:bold;">キャンセル</button>
+                <button onclick="createGroupSubmit()" style="flex:1; background:var(--primary-color); color:white; border:none; padding:8px; border-radius:8px; cursor:pointer; font-size:11px; font-weight:bold;">作成する</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-layer" id="bg-layer"></div>
+    <div id="main-layout">
+        <div id="left-container">
+            <div class="site-header">
+                <span id="display-user" style="font-size:11px; font-weight:bold; color:var(--primary-color);">ユーザー: ---</span>
+                <div class="switch-container">
+                    <button id="mode-cat" class="switch-btn active" onclick="setMode('cat')">🐱</button>
+                    <button id="mode-dog" class="switch-btn" onclick="setMode('dog')">🐶</button>
+                    <button id="mode-hyrax" class="switch-btn" onclick="setMode('hyrax')">🐾</button>
+                </div>
+            </div>
+            <div id="ai-panel">
+                <textarea id="ai-input" placeholder="Geminiに相談..."></textarea>
+                <button onclick="askGemini()" style="background:var(--primary-color);color:white;border:none;border-radius:10px;padding:5px;margin-top:5px;font-size:10px;cursor:pointer;">Geminiを開く</button>
+            </div>
+            <div id="trivia-panel">
+                <div id="pet-photo-container"><img id="pet-photo" src="" alt="ペット"></div>
+                <div class="trivia-center-area">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <span id="trivia-label" style="font-size:10px; font-weight:bold; color:orange;">⏰ 15秒スライドショー</span>
+                        <button onclick="updateTrivia(true)" style="cursor:pointer; border:none; background:none; font-size:12px;">🔄</button>
+                    </div>
+                    <div id="trivia-text">読み込み中...</div>
+                </div>
+                <div class="memo-expanded-area">
+                    <textarea id="free-memo" placeholder="自由なメモ..." oninput="saveMemo()"></textarea>
+                    <div class="google-launcher">
+                        <a href="https://mail.google.com/mail/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg" alt="Gmail"></a>
+                        <a href="https://docs.google.com/document/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/0/01/Google_Docs_logo_%282014-2020%29.svg" alt="Docs"></a>
+                        <a href="https://docs.google.com/spreadsheets/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/3/30/Google_Sheets_logo_%282014-2020%29.svg" alt="Sheets"></a>
+                        <a href="https://drive.google.com/drive/u/0/my-drive" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/1/12/Google_Drive_icon_%282020%29.svg" alt="Drive"></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="task-panel">
+            <div id="pet-walk-area"><div id="walking-pet" onclick="petSpeak()"></div></div>
+            <div class="mode-tabs">
+                <button class="mode-tab-btn active" id="tab-v-task" onclick="changeView('task')">マイタスク</button>
+                <button class="mode-tab-btn" id="tab-v-team" onclick="changeView('team')">チーム進捗</button>
+                <button class="mode-tab-btn" id="tab-v-sched" onclick="changeView('sched')">スケジュール</button>
+                <button class="mode-tab-btn" id="tab-v-cal" onclick="changeView('cal')">カレンダー</button>
+            </div>
+            
+            <div id="view-task" class="view-content active">
+                <div class="task-split-view">
+                    <div class="task-column" style="flex: 0.6; background: rgba(255,235,238,0.5);">
+                        <div class="col-title" style="color: #c2185b;">⏰ 期限 / 依頼</div>
+                        <div id="deadline-list" style="overflow-y:auto; flex:1;"></div>
+                    </div>
+                    <div class="task-column" style="flex: 1;">
+                        <div class="col-title">📋 今日の計画</div>
+                        <div style="display:flex; flex-direction:column; gap:5px; margin-bottom:8px;">
+                            <input type="text" id="todo-input" style="padding:4px; border-radius:5px; border:1px solid #ddd; font-size:10px;" placeholder="タスク名...">
+                            <div style="display:flex; gap:5px;">
+                                <input type="time" id="todo-start" style="font-size:10px;" value="10:00">
+                                <input type="time" id="todo-end" style="font-size:10px;" value="11:00">
+                                <button onclick="addTodo()" style="background:var(--primary-color); color:white; border:none; padding:2px 10px; border-radius:5px; cursor:pointer; flex:1; font-size:10px;">追加</button>
+                            </div>
+                        </div>
+                        <ul id="plan-list" ondragover="event.preventDefault()" ondrop="handleDrop(event)"></ul>
+                    </div>
+                    <div class="task-column" style="flex: 0.8;">
+                        <div class="col-title">⚡ 実績・差分</div>
+                        <ul id="ongoing-list"></ul>
+                        <div id="room-section">
+                            <div class="col-title" style="border-bottom:none; margin-bottom:2px;">🏠 自分の動物部屋</div>
+                            <div id="my-animal-room"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="report-area">
+                    <div class="log-tab-container">
+                        <div class="log-tab-group">
+                            <div id="log-tab-today" class="log-tab" onclick="setLogView('today')" style="color: #fbbf24; border-bottom: 2px solid #fbbf24; font-weight: bold;">本日</div>
+                            <div id="log-tab-past" class="log-tab" onclick="setLogView('past')">過去</div>
+                        </div>
+                        <button onclick="generateReport()" style="background:#fbbf24; border:none; font-size:9px; border-radius:4px; padding:1px 5px; cursor:pointer; font-weight:bold;">日報生成</button>
+                    </div>
+                    <div id="log-list" class="log-list"></div>
+                </div>
+            </div>
+
+            <div id="view-team" class="view-content">
+                <div style="display:flex; gap:10px; height:100%;">
+                    <div style="flex:0.4; background:rgba(255,255,255,0.4); border-radius:15px; padding:10px; display:flex; flex-direction:column; min-width:180px;">
+                        <div class="col-title">👥 チーム・グループ</div>
+                        <ul id="team-member-list" style="flex:1;"></ul>
+                        <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">
+                            <button onclick="addFriendPrompt()" style="font-size:10px; padding:6px; border-radius:8px; border:1px solid #ddd; cursor:pointer; background:white; font-weight:bold;">+ 友達を検索</button>
+                            <button onclick="openGroupModal()" style="font-size:10px; padding:6px; border-radius:8px; border:none; cursor:pointer; background:var(--primary-color); color:white; font-weight:bold;">+ グループを作る</button>
+                        </div>
+                    </div>
+                    <div id="team-monitor-area" style="flex:1; overflow-y:auto; padding-right:5px;">
+                        <div style="text-align:center; margin-top:50px; color:#999; font-size:11px;">メンバーやグループを選択！</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-sched" class="view-content">
+                <button onclick="addSchedParent()" style="background:#43a047; color:white; border:none; padding:8px; border-radius:10px; margin-bottom:10px; cursor:pointer; font-size:11px;">+ プロジェクト追加</button>
+                <div id="sched-list" style="overflow-y:auto; flex:1;"></div>
+            </div>
+            <div id="view-cal" class="view-content"><div id="calendar-grid"></div></div>
+        </div>
+    </div>
+
+    <div id="stamp-box" class="stamp-selector">
+        <div style="font-size:12px; font-weight:bold; margin-bottom:10px; color:var(--primary-color);">エールを送るワン！</div>
+        <div class="stamp-grid" id="stamp-grid"></div>
+        <input type="text" id="stamp-comment" style="font-size:12px; width:100%; box-sizing:border-box; padding:8px; border-radius:10px; border:1px solid #ddd;" placeholder="メッセージを入力...">
+        <button onclick="sendStampAction()" style="width:100%; margin-top:10px; font-size:12px; background:var(--primary-color); color:white; border:none; border-radius:10px; padding:8px; font-weight:bold; cursor:pointer;">送信！</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5mxriZvZ6rN1ZPc9VmcyawZKh_9kpLQ",
+        authDomain: "nekotasuku-781b8.firebaseapp.com",
+        databaseURL: "https://nekotasuku-781b8-default-rtdb.firebaseio.com",
+        projectId: "nekotasuku-781b8",
+        storageBucket: "nekotasuku-781b8.firebasestorage.app",
+        messagingSenderId: "892340635075",
+        appId: "1:892340635075:web:cd020b24e63032aeeea976",
+        measurementId: "G-DNBCZ1ETW5"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentUser = null;
+    let users = {};
+    let groups = {}; // 複数人でつくる自由なグループデータを格納
+    let currentView = 'task';
+    let currentLogTab = 'today';
+    let slideshowTimer = null;
+    let draggedIdx = null;
+    let selectedMemberId = null; // 'all', 'user_id', もしくは 'group_xxxx'
+    let activeCommentTarget = null;
+    let lastStampSelected = '🐾';
+    let currentMode = 'cat';
+    let lastLogCount = 0;
+    let databaseInitialized = false;
+
+    const STAMPS = ["🐻‍❄️","🐖","🐄","🦏","🦛","🦎","🦖","🐳","🦚","🐣","🫅🏻","🤌🏻","👨🏻","🩻","🦈","🦔"];
+    const TRIVIA_DB = {
+        cat: ["猫の鼻紋は唯一無二。","猫は一生の70%を寝る。","猫は甘みを認識できない。","猫の耳は180度回転する。","猫には鎖骨がない。","猫のゴロゴロ音は骨の修復を助ける。","猫のひげは空気の流れを察知する。","最長寿の猫は38歳。","猫の跳躍力は体高の5倍。","猫は時速48キロで走る。","瞬きは信頼の証。","耳を動かす筋肉は20以上。","古代エジプトでは猫を殺すと極刑。","暗闇で人の6倍見える。","汗は肉球からしかかかない。","後ろ向きに降りるのが苦手。","舌のザラザラは肉を削ぐため。","血液型はA, B, ABの3種類。","海水を飲める。","フミフミは子猫時代の名残。","垂直に2m跳べる。","尿はブラックライトで光る。","鳴き声を人間用に変えている。","心拍数は人の約2倍。","一生で体重の20倍食べる。","顔を生涯で何万回も洗う。","猫の集会の理由は不明。","過剰な毛づくろいはストレス。","自分より大きい獲物を狩る。","植物の匂いで中毒することもある。","名前を判別し無視もする。","ドアノブの開け方を学習する。","前5本後ろ4本の指が基本。","しっぽを振るのはイライラ。","嗅覚は人の14倍.","鏡の自分を認識できない。","水分をグルーミングで失う。","夢を見てひげが動く。","利き手は性別で変わる.","一度に複数の父の子を宿す。","三毛猫のほとんどはメス。","飼い主の声を聞き分ける。","箱に入ると安心する。","100種類の声を出す。","穀物を守る神とされた。","ボルトより速く走れる。","ひげで体の長さを測る。","子猫は20時間寝る。","狩りを教えるためお土産を持つ。","猫は最高だニャン！"],
+        dog: ["犬の嗅覚は人の1億倍。","知能は2〜3歳児程度。","足裏にしか汗をかかない。","グレイハウンドは時速70キロ。","飼い主に嫉妬する。","鼻が湿るのは匂い吸収のため。","耳を動かす筋肉は18以上。","人の表情から感情を読む。","血液型は13種類以上。","何十もの単語を理解する。","1万5000年前から共生。","おもちゃの名前も覚える。","足跡は個体ごとに違う。","右側に振る時はポジティブ。","成犬は12〜14時間寝る。","夢を見て寝言を言う。","動体視力が非常に高い。","青と黄色は見える。","心臓の音を聞くと安心する。","パピヨンはフランス語で蝶。","ダルメシアンの子は真っ白。","400m先の音を聞ける。","胃を整えるため草を食べる。","平均体温は38.5度。","水かきがある種もいる。","地面の振動を強く感じる。","鼻紋は一生変わらない。","あくびがうつる。","立ち上がると2m超の種も。","最小種はチワワ。","音楽でリラックスする。","聴覚は人の4倍。","柴犬は天然記念物。","病気を匂いで見抜く。","生涯1000回散歩を楽しむ。","舌はラジエーターの役割。","家族の順位を意識する。","水分量は体重1kg辺り50ml。","レトリバーは忍耐強い。","首輪は古代エジプトからある。","声のトーンで感情を知る。","1分間に10〜30回呼吸。","穴掘りは巣作りの名残。","飼い主の匂いの服で眠る。","性格は犬種と環境次第。","信頼した人を忘れない。","散歩は脳を活性化する。","秋田犬は大型犬唯一の特記。","人と共に進化したパートナー。","犬は、悲しみに寄り添う。"],
+        hyrax: ["ゾウの近縁種である。","足裏はゴム質で滑らない。","牙は一生伸び続ける。","朝は必ず日光浴をする。","アフリカや中東に住む。","妊娠期間は7〜8ヶ月。","鳴き声で対話する。","前4本後ろ3本の指。","毛づくろい専用の爪がある。","背中に臭腺がある。","瞳孔は特殊な形。","胃が3つある。","見張り役が一匹いる。","糞は数百年かけて硬まる。","聖書の岩だぬきはこれ。","寿命は野生で10年。","数十匹の群れで住む。","植物の水分だけで生きる。","木登りが得意な種もいる。","子は目を開けて生まれる。","天敵はワシやヒョウ。","鳴き声に規則性がある。","尿は薬として使われた。","トイレの場所を決める。","寒さに弱く寄り添う。","耳は岩に引っかからない丸。","日光不足で動けなくなる。","足の骨がゾウに似ている。","視力が非常に良い。","実は泳ぐこともできる。","厳しい環境に強い。","草や葉、樹皮を食べる。","噛まずに飲み込む。","皮膚が意外と厚い。","歯は34本ある。","昼に活動する。","体長は30〜50cm。","体重は2〜5kg。","仲間を守る時だけ勇敢。","きれい好きで毛づくろい。","足裏に汗をかきグリップ。","乾燥岩山の達人。","同じ場所に代々住む。","鳴き声は歌に似ている。","場所を一度で覚える。","意外と表情が豊か。","ソーラー動物と呼ばれる。","歴史は数千万年前から。","ゾウの威厳を牙に持つ。","足跡は小さなゾウのよう。"]
+    };
+
+    // Firebaseの全データ監視
+    db.ref().on('value', (snapshot) => {
+        const data = snapshot.val() || {};
+        users = data.users || {};
+        groups = data.groups || {}; // グループ情報取得
+        databaseInitialized = true;
+        
+        if (currentUser && users[currentUser.id]) {
+            const latestMe = users[currentUser.id];
+            
+            // 新着通知
+            if(latestMe.logs && latestMe.logs.length > lastLogCount) {
+                const newLog = latestMe.logs[0];
+                if(newLog.type === 'dm' || newLog.type === 'comment') {
+                    showNotification(`🔔 ${newLog.task}: ${newLog.range}`);
+                }
+                lastLogCount = latestMe.logs.length;
+            }
+            
+            currentUser = latestMe;
+            render(); 
+            if (currentView === 'team') {
+                renderTeamList();
+                renderTeamMonitor();
+            }
+        }
+    });
+
+    function save() { if (currentUser) db.ref('users/' + currentUser.id).set(currentUser); }
+
+    function login() {
+        if (!databaseInitialized) return alert("準備中...もう一度押してニャン！");
+        const id = document.getElementById('user-id').value.trim();
+        const pw = document.getElementById('user-pw').value.trim();
+        if(!id || !pw) return alert("IDとパスを入力してね！");
+
+        if(!users[id]) {
+            currentUser = { id, pw, todos: [], logs: [], scheds: [], friends: [], stampCollection: [], mode: 'cat', memo: "" };
+            save();
+        } else {
+            if(users[id].pw !== pw) return alert("パスワードが違うワン！");
+            currentUser = users[id];
+        }
+        lastLogCount = (currentUser.logs) ? currentUser.logs.length : 0;
+        document.getElementById('login-overlay').style.display = 'none';
+        document.getElementById('display-user').innerText = `ユーザー: ${id}`;
+        setMode(currentUser.mode || 'cat');
+        initStampGrid();
+        render();
+        startAutoReportTimer();
+    }
+
+    function showNotification(text) {
+        const pop = document.getElementById('notification-popup');
+        pop.innerText = text; pop.classList.add('show');
+        setTimeout(() => pop.classList.remove('show'), 5000);
+    }
+
+    function initStampGrid() {
+        const grid = document.getElementById('stamp-grid');
+        grid.innerHTML = STAMPS.map(s => `<div class="stamp-btn" onclick="selectStamp(this, '${s}')">${s}</div>`).join('');
+        selectStamp(grid.firstChild, STAMPS[0]);
+    }
+
+    function selectStamp(el, s) {
+        document.querySelectorAll('.stamp-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected'); lastStampSelected = s;
+    }
+
+    function respondToQuest(pIdx, cIdx, status) {
+        if(currentUser.scheds[pIdx] && currentUser.scheds[pIdx].children[cIdx]) {
+            currentUser.scheds[pIdx].children[cIdx].status = status;
+            alert(status === '承認' ? "承認したワン！" : "保留にしたちゃむ。");
+            save(); render();
+        }
+    }
+
+    function generateReport() {
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours()}時日報`;
+        let reportContent = `【${dateStr}】\n\n■ 業務差分\n`;
+        if (currentUser.todos) {
+            currentUser.todos.forEach(t => {
+                if (t.status === '完了') {
+                    let diffStr = "（予定通り）";
+                    if (t.end && t.actualEnd) {
+                        const [h1, m1] = t.end.split(':').map(Number);
+                        const [h2, m2] = t.actualEnd.split(':').map(Number);
+                        const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+                        if (diff > 0) diffStr = `（${diff}分遅延）`; else if (diff < 0) diffStr = `（${Math.abs(diff)}分早まった！）`;
+                    }
+                    reportContent += `・${t.content}\n  ${t.start}〜${t.end} → ${t.start}〜${t.actualEnd} ${diffStr}\n`;
+                }
+            });
+        }
+        if(!currentUser.logs) currentUser.logs = [];
+        currentUser.logs.unshift({ date: now.toLocaleDateString(), task: dateStr, range: "タップで詳細", body: reportContent, timestamp: now.getTime(), type: 'report' });
+        save(); render();
+    }
+
+    function startAutoReportTimer() {
+        setInterval(() => {
+            const now = new Date();
+            if (now.getHours() === 19 && now.getMinutes() === 0) {
+                const today = now.toLocaleDateString();
+                if (currentUser.logs && !currentUser.logs.some(l => l.date === today && l.task.includes("19時日報"))) generateReport();
+            }
+        }, 60000);
+    }
+
+    function renderLogs() {
+        const d = document.getElementById('log-list'); d.innerHTML = "";
+        if (!currentUser.logs) return;
+        const today = new Date().toLocaleDateString();
+        const logsToShow = currentLogTab === 'today' ? currentUser.logs.filter(l => l.date === today) : currentUser.logs.filter(l => l.date !== today);
+        logsToShow.forEach(l => {
+            const div = document.createElement('div');
+            div.style.cssText = "border-bottom: 1px solid #444; padding: 6px 0; cursor: pointer;";
+            div.innerHTML = `<span style="color:${l.type==='report'?'#fbbf24':'#fff'};">・${l.task}</span> <span style="font-size:9px; color:#94a3b8;">${l.range}</span>`;
+            div.onclick = () => l.body ? openReportModal(l.task, l.body) : alert(l.range);
+            d.appendChild(div);
+        });
+    }
+
+    function renderTaskList() {
+        const planArea = document.getElementById('plan-list'); planArea.innerHTML = "";
+        const ongoingArea = document.getElementById('ongoing-list'); ongoingArea.innerHTML = "";
+        const deadlineArea = document.getElementById('deadline-list'); deadlineArea.innerHTML = "";
+        const todayStr = new Date().toLocaleDateString('sv-SE');
+
+        if(currentUser.scheds) {
+            currentUser.scheds.forEach((p, pIdx) => {
+                if(p.children) {
+                    p.children.forEach((c, cIdx) => {
+                        if(c.date === todayStr || !c.date || c.date === "未定") {
+                            const isQuest = p.name.includes("依頼");
+                            const icon = isQuest ? "🚩" : "📅";
+                            let actionHtml = "";
+                            if (isQuest && c.status !== '承認') {
+                                actionHtml = `<div style="margin-top:5px; display:flex; gap:5px;"><button onclick="respondToQuest(${pIdx}, ${cIdx}, '承認')" style="font-size:8px; background:#4caf50; color:white; border:none; border-radius:3px; cursor:pointer;">承認</button><button onclick="respondToQuest(${pIdx}, ${cIdx}, '保留')" style="font-size:8px; background:#999; color:white; border:none; border-radius:3px; cursor:pointer;">保留</button></div>`;
+                            }
+                            const statusMark = c.status === '保留' ? " (保留中)" : "";
+                            const bgColor = c.status === '承認' ? "rgba(200,230,201,0.3)" : (isQuest ? "rgba(255,243,224,0.5)" : "white");
+                            deadlineArea.innerHTML += `<div class="todo-item" style="border-left:4px solid ${isQuest?'#ef6c00':'#d32f2f'}; background:${bgColor};"><b>icon:</b> ${c.name}${statusMark}${actionHtml}</div>`;
+                        }
+                    });
+                }
+            });
+        }
+
+        if(currentUser.todos) {
+            currentUser.todos.forEach((t, i) => {
+                const sMin = t.start ? parseInt(t.start.split(':')[0])*60 + parseInt(t.start.split(':')[1]) : 0;
+                const eMin = t.end ? parseInt(t.end.split(':')[0])*60 + parseInt(t.end.split(':')[1]) : 0;
+                const now = new Date(); const curMin = now.getHours() * 60 + now.getMinutes();
+                let statusClass = t.status === '着手中' ? "status-ongoing" : (t.status === '完了' ? "status-completed" : "status-unstarted");
+                const li = document.createElement('li');
+                li.className = `todo-item ${curMin >= sMin && curMin <= eMin ? 'active-now' : ''}`;
+                
+                // 時間変更・タスク名変更・タスク削除に対応
+                li.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:5px;">
+                        <div style="flex:1; display:flex; align-items:center; gap:3px;">
+                            <input type="time" class="task-time-edit" value="${t.start || '10:00'}" onchange="editTaskTime(${i}, 'start', this.value)">
+                            <span style="font-size:9px; color:#999;">~</span>
+                            <input type="time" class="task-time-edit" value="${t.end || '11:00'}" onchange="editTaskTime(${i}, 'end', this.value)">
+                            <input type="text" class="task-input-edit" value="${t.content}" onchange="editTask(${i}, this.value)">
+                        </div>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <select onchange="updateTodoStatus(${i}, this.value)" class="status-select ${statusClass}">
+                                <option value="未" ${t.status==='未'?'selected':''}>未</option>
+                                <option value="着手中" ${t.status==='着手中'?'selected':''}>着手</option>
+                                <option value="完了" ${t.status==='完了'?'selected':''}>完了</option>
+                            </select>
+                            <button onclick="deleteTodo(${i})" style="border:none; background:none; color:#ff4d4d; font-weight:bold; cursor:pointer; font-size:11px; padding:2px;">❌</button>
+                        </div>
+                    </div>`;
+                planArea.appendChild(li);
+                if(t.status === '完了' || (curMin > eMin && t.status !== '完了')) {
+                    const resLi = document.createElement('li'); resLi.className = "todo-item";
+                    const isLate = t.end && t.actualEnd && (t.actualEnd > t.end);
+                    resLi.innerHTML = `<div style="font-size:10px;"><b>${t.content}</b><br><span style="font-size:9px; color:#666;">実績: ${t.actualEnd || '--:--'}</span> ${isLate?'<span style="color:red;">(遅)</span>':'<span style="color:green;">(完)</span>'}</div>`;
+                    ongoingArea.appendChild(resLi);
+                }
+            });
+        }
+        renderAnimalRoom();
+    }
+
+    // タスク削除
+    function deleteTodo(i) {
+        if(confirm("このタスクを削除してもいいワン？")) {
+            currentUser.todos.splice(i, 1);
+            save(); render();
+        }
+    }
+
+    // タスク時間変更
+    function editTaskTime(i, field, value) {
+        if(!currentUser.todos[i]) return;
+        currentUser.todos[i][field] = value;
+        save(); render();
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendar-grid'); if(!grid) return;
+        grid.innerHTML = ""; const now = new Date(); const year = now.getFullYear(); const month = now.getMonth();
+        ['月','火','水','木','金','土','日'].forEach(d => grid.innerHTML += `<div class="calendar-header">${d}</div>`);
+        const firstDay = new Date(year, month, 1).getDay();
+        const offset = (firstDay + 6) % 7; 
+        for(let i=0; i<offset; i++) grid.innerHTML += `<div></div>`;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for(let i=1; i<=daysInMonth; i++) {
+            const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+            let tasksHtml = ""; 
+            if(currentUser.scheds) { currentUser.scheds.forEach(p => { if(p.children) p.children.forEach(c => { if(c.date === dateStr) tasksHtml += `<span class="cal-task-dot">${c.name}</span>`; })}); }
+            grid.innerHTML += `<div class="calendar-day ${i===now.getDate()?'today':''}"><b>${i}</b>${tasksHtml}</div>`;
+        }
+    }
+
+    function sendDM(targetId) {
+        const input = document.getElementById('dm-input');
+        const text = input.value.trim(); if(!text) return;
+        const msg = `📩 ${text} (from ${currentUser.id})`;
+        
+        if(targetId === 'all') {
+            currentUser.friends.forEach(fid => {
+                db.ref('users/' + fid + '/logs').transaction(logs => { logs = logs || []; logs.unshift({ date: new Date().toLocaleDateString(), task: "グループトーク", range: msg, timestamp: Date.now(), type: 'dm' }); return logs; });
+            });
+            db.ref('users/' + currentUser.id + '/logs').transaction(logs => { logs = logs || []; logs.unshift({ date: new Date().toLocaleDateString(), task: "グループトーク", range: msg, timestamp: Date.now(), type: 'dm' }); return logs; });
+        } else if(targetId.startsWith('group_')) {
+            // 自由作成グループへの送信
+            db.ref('groups/' + targetId + '/chats').transaction(chats => {
+                chats = chats || [];
+                chats.push({ from: currentUser.id, text: text, timestamp: Date.now() });
+                return chats;
+            });
+        } else {
+            db.ref('users/' + targetId + '/logs').transaction(logs => { logs = logs || []; logs.unshift({ date: new Date().toLocaleDateString(), task: "トーク", range: msg, timestamp: Date.now(), type: 'dm' }); return logs; });
+        }
+        input.value = ""; renderTeamMonitor();
+    }
+
+    function sendQuest(targetId) {
+        const name = document.getElementById('quest-name').value.trim();
+        const date = document.getElementById('quest-date').value;
+        if(!name || !date) return alert("入力してね！");
+        const applyQuest = (uid) => {
+            db.ref('users/' + uid).transaction(userData => {
+                if(!userData) return userData;
+                if(!userData.scheds) userData.scheds = [];
+                let cat = userData.scheds.find(s => s.name === "🚩 依頼タスク");
+                if(!cat) { cat = { name: "🚩 依頼タスク", children: [] }; userData.scheds.push(cat); }
+                cat.children.push({ name: `${name} (from ${currentUser.id})`, date: date, status: "未回答" });
+                if(!userData.logs) userData.logs = [];
+                userData.logs.unshift({ date: new Date().toLocaleDateString(), task: "🚩 タスク依頼！", range: `依頼: ${name}`, timestamp: Date.now(), type: 'dm' });
+                return userData;
+            });
+        };
+        
+        if(targetId === 'all') {
+            currentUser.friends.forEach(fid => applyQuest(fid));
+        } else if(targetId.startsWith('group_')) {
+            const g = groups[targetId];
+            if(g && g.members) g.members.forEach(m => { if(m !== currentUser.id) applyQuest(m); });
+        } else {
+            applyQuest(targetId);
+        }
+        alert("依頼を送ったワン！🐾"); renderTeamMonitor();
+    }
+
+    function sendStampAction() {
+        if(!activeCommentTarget) return;
+        const comment = document.getElementById('stamp-comment').value;
+        const applyStamp = (uid, taskName = null) => {
+            db.ref('users/' + uid).transaction(userData => {
+                if(!userData) return userData;
+                let msg = taskName ? `${lastStampSelected} 「${taskName}」へ: ${comment} (from ${currentUser.id})` : `${lastStampSelected} ${comment} (from ${currentUser.id})`;
+                if(!userData.stampCollection) userData.stampCollection = [];
+                userData.stampCollection.push({ emoji: lastStampSelected, from: currentUser.id, time: Date.now() });
+                if(!userData.logs) userData.logs = [];
+                userData.logs.unshift({ date: new Date().toLocaleDateString(), task: "🎁 スタンプ", range: msg, timestamp: Date.now(), type: 'comment' });
+                return userData;
+            });
+        };
+        if(activeCommentTarget.userId === 'all') currentUser.friends.forEach(fid => applyStamp(fid));
+        else {
+            const tName = (activeCommentTarget.type === 'todo' && users[activeCommentTarget.userId]) ? users[activeCommentTarget.userId].todos[activeCommentTarget.index].content : null;
+            applyStamp(activeCommentTarget.userId, tName);
+        }
+        document.getElementById('stamp-box').style.display = 'none';
+        document.getElementById('stamp-comment').value = "";
+        renderTeamMonitor();
+    }
+
+    function setMode(mode) { currentMode = mode; if(currentUser) currentUser.mode = mode; document.body.className = `${mode}-mode`; const sprites = { cat: "https://img.icons8.com/pixel-bubble/64/000000/cat.png", dog: "https://img.icons8.com/pixel-bubble/64/000000/dog.png", hyrax: "https://img.icons8.com/emoji/64/000000/hamster-emoji.png" }; document.getElementById('walking-pet').style.backgroundImage = `url('${sprites[mode]}')`; document.querySelectorAll('.switch-btn').forEach(btn => btn.classList.toggle('active', btn.id === `mode-${mode}`)); updateTrivia(true); render(); }
+    function updateTrivia(force = false) { const list = TRIVIA_DB[currentMode]; document.getElementById('trivia-text').innerText = list[Math.floor(Math.random() * list.length)]; const photo = document.getElementById('pet-photo'); photo.style.opacity = 0; setTimeout(() => { photo.src = `https://loremflickr.com/300/300/${currentMode}?random=${Math.random()}`; photo.style.opacity = 1; }, 500); if(force) { clearInterval(slideshowTimer); slideshowTimer = setInterval(() => updateTrivia(true), 15000); } }
+    function openReportModal(title, body) { document.getElementById('modal-title').innerText = title; document.getElementById('modal-body').innerText = body; document.getElementById('report-modal').style.display = 'flex'; }
+    function closeReportModal() { document.getElementById('report-modal').style.display = 'none'; }
+    function setLogView(tab) { currentLogTab = tab; renderLogs(); }
+    function updateTodoStatus(i, v) { currentUser.todos[i].status = v; if(v === '完了') currentUser.todos[i].actualEnd = `${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}`; save(); render(); }
+    function editTask(i, v) { currentUser.todos[i].content = v; save(); renderTaskList(); }
+    function toggleSched(i) { const el = document.getElementById(`sched-child-${i}`); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+    function addSchedParent() { const n = prompt("プロジェクト名"); if(n) { if(!currentUser.scheds) currentUser.scheds = []; currentUser.scheds.push({name:n, children:[]}); save(); render(); } }
+    function addSchedChild(i) { const nInput = document.getElementById(`new-c-name-${i}`); const dInput = document.getElementById(`new-c-date-${i}`); const name = nInput.value.trim(); const date = dInput.value; if(name) { if(!currentUser.scheds[i].children) currentUser.scheds[i].children = []; currentUser.scheds[i].children.push({ name: name, date: date || "未定", status: "確定" }); nInput.value = ""; dInput.value = ""; save(); render(); } }
+    function saveMemo() { if(currentUser) { currentUser.memo = document.getElementById('free-memo').value; save(); } }
+    function changeView(v) { currentView = v; render(); }
+    function askGemini() { const i = document.getElementById('ai-input').value; if(!i) return; navigator.clipboard.writeText(i).then(() => window.open("https://gemini.google.com/app", "_blank")); }
+    function petSpeak() { const msgs={cat:"計画通り？", dog:"天才！", hyrax:"岩、ほかほか"}; const pet = document.getElementById('walking-pet'); const b = document.createElement('div'); b.className='speech-bubble'; b.innerText=msgs[currentUser.mode]; b.style.left=pet.style.left; document.getElementById('pet-walk-area').appendChild(b); setTimeout(()=>b.remove(), 2000); }
+    function startPetWalking() { const pet = document.getElementById('walking-pet'); let x=50, d=1; setInterval(() => { x+=d*10; const max=document.getElementById('pet-walk-area').offsetWidth-35; if(x>max||x<0) d*=-1; pet.style.left=x+'px'; pet.style.transform=d>0?'scaleX(1)':'scaleX(-1)'; }, 1500); }
+    function renderAnimalRoom() { const room = document.getElementById('my-animal-room'); if (!room || !currentUser || !currentUser.stampCollection) return; room.innerHTML = currentUser.stampCollection.map(item => `<span>${item.emoji}</span>`).join(''); }
+    function openCommentBox(userId, type, index, event) { document.getElementById('stamp-box').style.display = 'block'; activeCommentTarget = { userId, type, index }; }
+    
+    // 友達登録
+    function addFriendPrompt() { 
+        const id = prompt("友達のIDを検索"); 
+        if (id && users[id] && id !== currentUser.id) { 
+            if (!currentUser.friends) currentUser.friends = []; 
+            if (!currentUser.friends.includes(id)) { 
+                currentUser.friends.push(id); 
+            }
+            db.ref('users/' + id + '/friends').transaction(f => { 
+                f = f || []; 
+                if(!f.includes(currentUser.id)) f.push(currentUser.id); 
+                return f; 
+            }); 
+            alert("相互チームになったよ！🐾"); 
+            save(); render(); 
+        } else if (id && !users[id]) {
+            alert("そのIDのユーザーは見つかりませんワン…確認してね！");
+        }
+    }
+
+    // 友達削除（解除）
+    function removeFriend(fid, event) {
+        event.stopPropagation(); // リスト選択イベントの発火を防ぐ
+        if(confirm(`${fid} さんをチームから外してもいいワン？`)) {
+            // 自分側から削除
+            if(currentUser.friends) {
+                currentUser.friends = currentUser.friends.filter(f => f !== fid);
+            }
+            // 相手側からも自分を削除
+            db.ref('users/' + fid + '/friends').transaction(f => {
+                if(f) f = f.filter(myId => myId !== currentUser.id);
+                return f;
+            });
+            if(selectedMemberId === fid) selectedMemberId = null;
+            save(); render();
+        }
+    }
+
+    // グループ作成モーダルを開く
+    function openGroupModal() {
+        if(!currentUser.friends || currentUser.friends.length === 0) return alert("まずは友達を追加してね！");
+        const area = document.getElementById('group-member-checkboxes');
+        area.innerHTML = currentUser.friends.map(fid => `
+            <label class="group-member-label">
+                <input type="checkbox" name="group-members" value="${fid}"> ${fid}
+            </label>
+        `).join('');
+        document.getElementById('group-name-input').value = "";
+        document.getElementById('group-modal').style.display = 'flex';
+    }
+    function closeGroupModal() { document.getElementById('group-modal').style.display = 'none'; }
+
+    // グループ作成を確定してFirebaseに書き込む
+    function createGroupSubmit() {
+        const name = document.getElementById('group-name-input').value.trim();
+        if(!name) return alert("チーム名を入力してね！");
+        
+        const checkedBoxes = document.querySelectorAll('input[name="group-members"]:checked');
+        const memberIds = [currentUser.id];
+        checkedBoxes.forEach(box => memberIds.push(box.value));
+        
+        if(memberIds.length < 2) return alert("自分以外に最低1人はメンバーを選んでね！");
+
+        const groupId = 'group_' + Date.now();
+        const groupData = { id: groupId, name: name, members: memberIds, chats: [{ from: "system", text: `${name} が作られました！`, timestamp: Date.now() }] };
+        
+        db.ref('groups/' + groupId).set(groupData, (err) => {
+            if(!err) {
+                alert("新しい自由なチームグループが完成したよ！🐾");
+                selectedMemberId = groupId;
+                closeGroupModal();
+                render();
+            }
+        });
+    }
+
+    function addTodo() { const input = document.getElementById('todo-input'); if(input.value.trim()) { if(!currentUser.todos) currentUser.todos = []; currentUser.todos.push({ content: input.value.trim(), start: document.getElementById('todo-start').value, end: document.getElementById('todo-end').value, status: '未' }); input.value = ""; save(); render(); } }
+    function handleDrop(e) { e.preventDefault(); const dropIdx = Array.from(document.getElementById('plan-list').children).indexOf(e.target.closest('li')); if (draggedIdx !== null && dropIdx !== -1) { const moved = currentUser.todos.splice(draggedIdx, 1)[0]; currentUser.todos.splice(dropIdx, 0, moved); draggedIdx = null; renderTaskList(); save(); } }
+
+    function renderTeamList() {
+        const list = document.getElementById('team-member-list'); list.innerHTML = ""; 
+        
+        // 1. 全体(ALL)
+        const allLi = document.createElement('li'); allLi.className = `member-item ${selectedMemberId === 'all' ? 'active' : ''}`;
+        allLi.innerHTML = `📢 チーム全体（ALL）`; allLi.onclick = () => { selectedMemberId = 'all'; renderTeamMonitor(); }; list.appendChild(allLi);
+        
+        // 2. 作成されたカスタムグループの描画
+        Object.keys(groups).forEach(gid => {
+            const g = groups[gid];
+            if(g.members && g.members.includes(currentUser.id)) {
+                const li = document.createElement('li');
+                li.className = `member-item ${selectedMemberId === gid ? 'active' : ''}`;
+                li.innerHTML = `🎪 ${g.name} <span style="font-size:9px; color:#666;">(${g.members.length}人)</span>`;
+                li.onclick = () => { selectedMemberId = gid; renderTeamMonitor(); };
+                list.appendChild(li);
+            }
+        });
+
+        // 3. 個別の友達リスト（削除ボタン付き）
+        if(currentUser.friends) {
+            currentUser.friends.forEach(fid => {
+                const u = users[fid]; const modeIcons = { cat: "🐱", dog: "🐶", hyrax: "🐾" };
+                const li = document.createElement('li'); li.className = `member-item ${selectedMemberId === fid ? 'active' : ''}`;
+                li.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:5px;">
+                        <span>${u ? modeIcons[u.mode] : "❓"}</span>
+                        <span>${fid}</span>
+                    </div>
+                    <button onclick="removeFriend('${fid}', event)" style="border:none; background:none; color:#bbb; font-size:9px; cursor:pointer; padding:2px;" onmouseover="this.style.color='red'" onmouseout="this.style.color='#bbb'">削除</button>
+                `; 
+                li.onclick = () => { selectedMemberId = fid; renderTeamMonitor(); }; 
+                list.appendChild(li);
+            });
+        }
+    }
+
+    function renderTeamMonitor() {
+        const area = document.getElementById('team-monitor-area'); if(!selectedMemberId) return;
+        
+        let title = "";
+        let isGroupMode = selectedMemberId.startsWith('group_');
+        
+        if(selectedMemberId === 'all') title = "📢 チーム全体";
+        else if(isGroupMode) title = `🎪 グループ: ${groups[selectedMemberId] ? groups[selectedMemberId].name : "不明"}`;
+        else title = `🐾 ${selectedMemberId}`;
+
+        let html = `<div style="background:white; padding:10px; border-radius:15px; margin-bottom:10px; border-bottom:3px solid var(--primary-color);"><h3 style="margin:0; font-size:14px;">${title}</h3></div>`;
+        html += `<div class="monitor-card" style="background: #f0f4f8; display:flex; flex-direction:column; height:150px; margin-bottom:10px;"><div class="col-title">💬 トーク</div><div id="chat-box" style="flex:1; overflow-y:auto; padding:5px; display:flex; flex-direction:column; gap:5px; background:rgba(255,255,255,0.5); border-radius:10px;">`;
+        
+        const chatLogs = [];
+        if(selectedMemberId === 'all') { 
+            if(currentUser.logs) currentUser.logs.forEach(l => { if(l.task === "グループトーク") chatLogs.push({...l, side: l.range.includes(`from ${currentUser.id}`) ? 'my' : 'other', displayMsg: l.range.split(' (from ')[0].replace('📩 ', '')}); }); 
+        } else if(isGroupMode) {
+            // カスタムグループのチャット描画
+            const g = groups[selectedMemberId];
+            if(g && g.chats) {
+                g.chats.forEach(c => {
+                    chatLogs.push({
+                        timestamp: c.timestamp,
+                        side: c.from === currentUser.id ? 'my' : 'other',
+                        displayMsg: c.from === 'system' ? c.text : `${c.text} (from ${c.from})`
+                    });
+                });
+            }
+        } else { 
+            const u = users[selectedMemberId]; 
+            if(u && u.logs) { u.logs.forEach(l => { if ((l.type === 'dm' || l.type === 'comment') && l.range.includes(`from ${currentUser.id}`)) chatLogs.push({ ...l, side: 'my', displayMsg: l.range.split(' (from ')[0].replace('📩 ', '').replace('🎁 ', '') }); }); } 
+            if(currentUser.logs) { currentUser.logs.forEach(l => { if ((l.type === 'dm' || l.type === 'comment') && l.range.includes(`from ${selectedMemberId}`)) chatLogs.push({ ...l, side: 'other', displayMsg: l.range.split(' (from ')[0].replace('📩 ', '').replace('🎁 ', '') }); }); } 
+        }
+        
+        chatLogs.sort((a, b) => a.timestamp - b.timestamp);
+        chatLogs.forEach(msg => { 
+            const isMy = msg.side === 'my'; 
+            const style = msg.displayMsg.includes('作られました') ? "align-self: center; background: #e2e8f0; color: #64748b;" : (isMy ? "align-self: flex-end; background: #dcf8c6;" : "align-self: flex-start; background: #fff;"); 
+            html += `<div style="${style} padding:4px 8px; font-size:10px; border-radius:8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">${msg.displayMsg}</div>`; 
+        });
+        
+        html += `</div><div style="display:flex; gap:3px; padding-top:5px;"><button onclick="openCommentBox('${selectedMemberId}', 'dm', null, event)" class="comment-btn">🐾</button><input type="text" id="dm-input" style="flex:1; font-size:10px; border:1px solid #ccc; border-radius:5px; padding:4px;" placeholder="メッセージ..."><button onclick="sendDM('${selectedMemberId}')" style="background:var(--primary-color); color:white; border:none; border-radius:5px; font-size:10px;">送信</button></div></div>`;
+        html += `<div class="monitor-card" style="background: #fff3e0;"><div class="col-title" style="color:#e65100;">📜 メンバーにタスク依頼</div><div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;"><input type="text" id="quest-name" style="font-size:10px; padding:4px; border:1px solid #ffcc80; border-radius:5px;" placeholder="依頼内容..."><div style="display:flex; gap:5px;"><input type="date" id="quest-date" style="font-size:10px; flex:1; border:1px solid #ffcc80; border-radius:5px;"><button onclick="sendQuest('${selectedMemberId}')" style="background:#ef6000; color:white; border:none; border-radius:5px; font-size:10px;">依頼！</button></div></div></div>`;
+        
+        // 個人モードの場合のみ相手のタスク一覧を表示
+        if(!isGroupMode && selectedMemberId !== 'all' && users[selectedMemberId]) {
+            html += `<div class="monitor-card"><div class="col-title">📋 相手のタスク</div><div style="max-height:120px; overflow-y:auto;">`;
+            if(users[selectedMemberId].todos) {
+                users[selectedMemberId].todos.forEach((t, i) => { const statusColor = t.status === '完了' ? '#4caf50' : (t.status === '着手中' ? '#fbc02d' : '#999'); html += `<div style="display:flex; justify-content:space-between; align-items:center; margin:5px 0; border-left:4px solid ${statusColor}; padding-left:5px;"><span style="font-size:10px;">${t.content} <b>[${t.status}]</b></span><button onclick="openCommentBox('${selectedMemberId}', 'todo', ${i}, event)" class="comment-btn">💬</button></div>`; });
+            }
+            html += `</div></div>`;
+        }
+        area.innerHTML = html; setTimeout(() => { const b = document.getElementById('chat-box'); if(b) b.scrollTop = b.scrollHeight; }, 50);
+    }
+
+    function renderSchedList() {
+        const area = document.getElementById('sched-list'); area.innerHTML = "";
+        if(!currentUser.scheds) currentUser.scheds = [];
+        currentUser.scheds.forEach((p, pi) => {
+            const div = document.createElement('div');
+            div.innerHTML = `<div class="sched-parent-item"><input type="text" class="sched-input-edit" style="font-weight:bold; color:inherit;" value="${p.name}" onchange="currentUser.scheds[${pi}].name=this.value;save();renderCalendar();"><span onclick="toggleSched(${pi})" style="cursor:pointer; padding:5px;">▼</span></div><div id="sched-child-${pi}" style="display:none; padding:10px; background:rgba(255,255,255,0.5); border-radius:10px; margin-bottom:10px;"><div id="child-items-${pi}">${p.children ? p.children.map((c, ci) => `<div style="font-size:11px; margin-bottom:5px; border-bottom:1px dashed #ccc; display:flex; justify-content:space-between; align-items:center;"><div><span>・</span>${c.name} <small>(${c.date})</small></div><button onclick="currentUser.scheds[${pi}].children.splice(${ci},1);save();render();" style="color:red; border:none; background:none; font-size:8px;">削除</button></div>`).join('') : ''}</div><div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;"><input type="text" id="new-c-name-${pi}" style="font-size:10px; padding:3px;" placeholder="名"><input type="date" id="new-c-date-${pi}" style="font-size:10px;"><button onclick="addSchedChild(${pi})" style="font-size:10px;">追加</button></div></div>`;
+            area.appendChild(div);
+        });
+    }
+
+    function render() {
+        if(!currentUser) return;
+        document.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
+        document.getElementById(`view-${currentView}`).classList.add('active');
+        document.querySelectorAll('.mode-tab-btn').forEach(btn => btn.classList.toggle('active', btn.id === `tab-v-${currentView}`));
+        if(currentView === 'task') renderTaskList(); 
+        if(currentView === 'team') { renderTeamList(); renderTeamMonitor(); }
+        if(currentView === 'sched') renderSchedList(); 
+        if(currentView === 'cal') renderCalendar();
+        renderLogs();
+    }
+
+    window.onclick = (e) => { 
+        if(document.getElementById('stamp-box').style.display === 'block') { if(!e.target.closest('#stamp-box') && !e.target.closest('.comment-btn')) document.getElementById('stamp-box').style.display = 'none'; }
+        if(e.target === document.getElementById('report-modal')) closeReportModal();
+    }
+    window.onload = () => { startPetWalking(); slideshowTimer = setInterval(() => updateTrivia(true), 15000); };
+</script>
+</body>
+</html>
